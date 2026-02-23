@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PingPing — Stop scrolling. Start calling.</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --lime: #84cc16;
+    --lime-light: #a3e635;
+    --yellow: #facc15;
+    --yellow-light: #fde047;
+    --bg: #ffffff;
+    --text: #111;
+    --muted: #666;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Inter', -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ===================== HERO ===================== */
+  .hero {
+    height: 100vh;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow: hidden;
+  }
+
+  /* Split background */
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      #f0fdf4 0%, #f0fdf4 49.85%,
+      #d4d4d4 49.85%, #d4d4d4 50.15%,
+      #fefce8 50.15%, #fefce8 100%
+    );
+    z-index: 0;
+  }
+
+  /* ===================== HEADER ===================== */
+  .hero-header {
+    text-align: center;
+    padding-top: clamp(24px, 4vh, 48px);
+    position: relative;
+    z-index: 10;
+  }
+
+  .hero-header h1 {
+    font-size: clamp(36px, 6vw, 56px);
+    font-weight: 900;
+    letter-spacing: -0.03em;
+    background: linear-gradient(135deg, var(--lime), var(--yellow));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero-header p {
+    font-size: clamp(14px, 2vw, 18px);
+    color: var(--muted);
+    margin-top: 6px;
+    font-weight: 500;
+  }
+
+  /* ===================== NAME LABELS ===================== */
+  .name-label {
+    position: absolute;
+    z-index: 10;
+    font-size: clamp(64px, 12vw, 140px);
+    font-weight: 900;
+    letter-spacing: -0.05em;
+    line-height: 1;
+    /* positioned by JS */
+  }
+
+  .name-label.left {
+    color: #22c55e;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%) rotate(90deg);
+    transform-origin: center center;
+  }
+
+  .name-label.right {
+    color: #eab308;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%) rotate(-90deg);
+    transform-origin: center center;
+  }
+
+  /* ===================== 3D SCENE ===================== */
+  #scene-container {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+
+  #scene-container canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* ===================== SCREEN OVERLAYS ===================== */
+  .screen-overlay {
+    position: absolute;
+    z-index: 5;
+    overflow: hidden;
+    border-radius: 16px;
+    background: #000;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+    pointer-events: none;
+  }
+
+  .screen-overlay.visible { opacity: 1; }
+
+  /* ===================== INSTAGRAM UI ===================== */
+  .ig-screen {
+    width: 100%;
+    height: 100%;
+    background: #000;
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+    font-size: 10px;
+  }
+
+  /* Status bar */
+  .ig-status {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 4px 12px;
+    font-size: 9px;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+
+  .ig-status-icons {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+  }
+
+  .ig-status-bar {
+    width: 18px; height: 8px;
+    border: 1px solid #fff;
+    border-radius: 2px;
+    position: relative;
+  }
+
+  .ig-status-bar::after {
+    content: '';
+    position: absolute;
+    left: 1px; top: 1px; bottom: 1px;
+    width: 60%;
+    background: #fff;
+    border-radius: 1px;
+  }
+
+  /* Nav bar */
+  .ig-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 4px 10px 8px;
+    flex-shrink: 0;
+  }
+
+  .ig-logo {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .ig-nav-icons {
+    display: flex;
+    gap: 10px;
+    font-size: 14px;
+  }
+
+  /* Stories */
+  .ig-stories {
+    display: flex;
+    gap: 10px;
+    padding: 6px 10px 10px;
+    overflow: hidden;
+    flex-shrink: 0;
+    border-bottom: 1px solid #222;
+  }
+
+  .ig-story {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    flex-shrink: 0;
+  }
+
+  .ig-story-ring {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    padding: 2px;
+    background: linear-gradient(135deg, var(--lime), var(--yellow));
+  }
+
+  .ig-story-ring .inner {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    border: 2px solid #000;
+  }
+
+  .ig-story-name {
+    font-size: 8px;
+    color: #999;
+    max-width: 42px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: center;
+  }
+
+  /* Feed container */
+  .ig-feed-wrap {
+    flex: 1;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .ig-feed {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    will-change: transform;
+  }
+
+  /* Post */
+  .ig-post { margin-bottom: 4px; }
+
+  .ig-post-head {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 10px;
+  }
+
+  .ig-post-avatar {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .ig-post-user {
+    font-size: 10px;
+    font-weight: 600;
+  }
+
+  .ig-post-img {
+    width: 100%;
+    aspect-ratio: 1;
+  }
+
+  .ig-post-actions {
+    display: flex;
+    gap: 10px;
+    padding: 8px 10px 4px;
+  }
+
+  .ig-action {
+    width: 18px;
+    height: 18px;
+    opacity: 0.9;
+  }
+
+  .ig-post-likes {
+    padding: 2px 10px 6px;
+    font-size: 9px;
+    font-weight: 600;
+  }
+
+  /* Tab bar */
+  .ig-tabs {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    padding: 8px 0;
+    border-top: 1px solid #222;
+    flex-shrink: 0;
+  }
+
+  .ig-tab {
+    width: 18px;
+    height: 18px;
+    border-radius: 4px;
+    background: #333;
+  }
+
+  .ig-tab.active { background: #fff; }
+
+  /* Dynamic Island */
+  .ig-island {
+    position: absolute;
+    top: 4px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 72px;
+    height: 18px;
+    background: #000;
+    border-radius: 12px;
+    z-index: 5;
+    border: 1px solid #111;
+  }
+
+  /* ===================== NOTIFICATION ===================== */
+  .ig-notification {
+    position: absolute;
+    top: -100px;
+    left: 4px;
+    right: 4px;
+    background: linear-gradient(135deg, #84cc16, #65a30d);
+    border-radius: 16px;
+    padding: 12px 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    z-index: 20;
+    transition: top 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+    box-shadow: 0 6px 28px rgba(132, 204, 22, 0.5), 0 2px 8px rgba(0,0,0,0.3);
+  }
+
+  .ig-notification.show { top: 26px; }
+
+  .notif-icon-box {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  .notif-body { flex: 1; min-width: 0; }
+
+  .notif-app {
+    font-size: 11px;
+    font-weight: 800;
+    color: #1a2e05;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .notif-msg {
+    font-size: 13px;
+    font-weight: 700;
+    color: #fff;
+    margin-top: 2px;
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .notif-time {
+    font-size: 9px;
+    color: #1a2e05;
+    font-weight: 600;
+    flex-shrink: 0;
+    align-self: flex-start;
+    margin-top: 2px;
+  }
+
+  /* (down arrow removed — scroll triggers animation) */
+
+  /* ===================== LOADING ===================== */
+  .loader-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 50;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    transition: opacity 0.6s ease;
+  }
+
+  .loader-overlay.hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .loader-spinner {
+    width: 36px;
+    height: 36px;
+    border: 3px solid #e5e7eb;
+    border-top-color: var(--lime);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+
+  .loader-text {
+    font-size: 14px;
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ===================== EXPLAIN SECTION ===================== */
+  .explain-section {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 80px 24px;
+    background: var(--bg);
+    position: relative;
+  }
+
+  .explain-heading {
+    text-align: center;
+    margin-bottom: 56px;
+  }
+
+  .explain-heading .label {
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--lime), var(--yellow));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 12px;
+  }
+
+  .explain-heading h2 {
+    font-size: clamp(28px, 5vw, 44px);
+    font-weight: 900;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+  }
+
+  .explain-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+    max-width: 520px;
+    width: 100%;
+  }
+
+  .explain-step {
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+  }
+
+  .explain-step.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .step-num {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, var(--lime), var(--yellow));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    font-weight: 900;
+    color: #111;
+    flex-shrink: 0;
+  }
+
+  .step-text h3 {
+    font-size: clamp(18px, 2.5vw, 22px);
+    font-weight: 800;
+    margin-bottom: 4px;
+    letter-spacing: -0.01em;
+  }
+
+  .step-text p {
+    font-size: 15px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  /* ===================== FOOTER CTA ===================== */
+  .footer-cta {
+    padding: 80px 24px 100px;
+    text-align: center;
+    background: var(--bg);
+  }
+
+  .footer-cta h2 {
+    font-size: clamp(28px, 5vw, 44px);
+    font-weight: 900;
+    letter-spacing: -0.03em;
+    margin-bottom: 12px;
+  }
+
+  .footer-cta h2 .green {
+    background: linear-gradient(135deg, var(--lime), var(--yellow));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .footer-cta p {
+    color: var(--muted);
+    font-size: 16px;
+    margin-bottom: 28px;
+  }
+
+  .waitlist-form {
+    display: flex;
+    gap: 10px;
+    max-width: 400px;
+    margin: 0 auto;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .waitlist-form input {
+    flex: 1;
+    min-width: 200px;
+    padding: 14px 18px;
+    border-radius: 12px;
+    border: 2px solid #e5e7eb;
+    background: #fff;
+    font-family: inherit;
+    font-size: 15px;
+    outline: none;
+    transition: border-color 0.2s ease;
+  }
+
+  .waitlist-form input:focus { border-color: var(--lime); }
+
+  .waitlist-form button {
+    padding: 14px 24px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--lime), var(--yellow));
+    color: #111;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    border: none;
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .waitlist-form button:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 16px rgba(132, 204, 22, 0.3);
+  }
+
+  footer {
+    padding: 32px 24px;
+    text-align: center;
+    font-size: 13px;
+    color: #bbb;
+    border-top: 1px solid #f0f0f0;
+  }
+
+  /* ===================== RESPONSIVE ===================== */
+  @media (max-width: 700px) {
+    .name-label { display: none; }
+    .screen-overlay { border-radius: 10px; }
+    .ig-notification { border-radius: 12px; padding: 10px 8px; }
+    .ig-notification.show { top: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ==================== HERO ==================== -->
+<section class="hero" id="hero">
+  <div class="hero-header">
+    <h1>PingPing</h1>
+    <p>stop scrolling. start calling.</p>
+  </div>
+
+  <span class="name-label left">Jay</span>
+  <span class="name-label right">Lae</span>
+
+  <div id="scene-container"></div>
+
+  <!-- Left phone screen overlay -->
+  <div class="screen-overlay" id="screenLeft">
+    <div class="ig-screen">
+      <div class="ig-island"></div>
+      <div class="ig-status">
+        <span>9:41</span>
+        <div class="ig-status-icons">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="white"><path d="M1 9l2 2c4.97-4.97 13.03-4.97 18 0l2-2C16.93 2.93 7.08 2.93 1 9zm8 8l3 3 3-3a4.237 4.237 0 00-6 0zm-4-4l2 2a7.074 7.074 0 0110 0l2-2C15.14 9.14 8.87 9.14 5 13z"/></svg>
+          <div class="ig-status-bar"></div>
+        </div>
+      </div>
+      <div class="ig-nav">
+        <span class="ig-logo">Instagram</span>
+        <div class="ig-nav-icons">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+        </div>
+      </div>
+      <div class="ig-stories">
+        <div class="ig-story"><div class="ig-story-ring"><div class="inner" style="background:#4a6741"></div></div><div class="ig-story-name">your story</div></div>
+        <div class="ig-story"><div class="ig-story-ring"><div class="inner" style="background:#8b5e3c"></div></div><div class="ig-story-name">foodie_m</div></div>
+        <div class="ig-story"><div class="ig-story-ring"><div class="inner" style="background:#c45b28"></div></div><div class="ig-story-name">sunset.v</div></div>
+        <div class="ig-story"><div class="ig-story-ring"><div class="inner" style="background:#6b4c8a"></div></div><div class="ig-story-name">vibes</div></div>
+      </div>
+      <div class="ig-feed-wrap">
+        <div class="ig-feed" id="jayFeed">
+          <div class="ig-post">
+            <div class="ig-post-head"><div class="ig-post-avatar" style="background:#c2410c"></div><span class="ig-post-user">foodie_mike</span></div>
+            <div class="ig-post-img" style="background:linear-gradient(135deg,#ff9a56,#ff6b6b)"></div>
+            <div class="ig-post-actions">
+              <svg class="ig-action" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
+              <svg class="ig-action" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+              <svg class="ig-action" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+            </div>
+            <div class="ig-post-likes">2,847 likes</div>
+          </div>
+          <div class="ig-post">
+            <div class="ig-post-head"><div class="ig-post-avatar" style="background:#db2777"></div><span class="ig-post-user">sunset_views</span></div>
+            <div class="ig-post-img" style="background:linear-gradient(135deg,#f093fb,#f5576c)"></div>
+            <div class="ig-post-actions">
+              <svg class="ig-action" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
+              <svg class="ig-action" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+              <svg class="ig-action" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+            </div>
+            <div class="ig-post-likes">12,493 likes</div>
+          </div>
+          <div class="ig-post">
+            <div class="ig-post-head"><div class="ig-post-avatar" style="background:#ea580c"></div><span class="ig-post-user">adventure_co</span></div>
+            <div class="ig-post-img" style="background:linear-gradient(135deg,#fa709a,#fee140)"></div>
+            <div class="ig-post-actions">
+              <svg class="ig-action" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
+              <svg class="ig-action" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+              <svg class="ig-action" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+            </div>
+            <div class="ig-post-likes">5,129 likes</div>
+          </div>
+        </div>
+      </div>
+      <div class="ig-tabs">
+        <div class="ig-tab active"></div>
+        <div class="ig-tab"></div>
+        <div class="ig-tab"></div>
+        <div class="ig-tab"></div>
+        <div class="ig-tab"></div>
+      </div>
+      <!-- Notification -->
+      <div class="ig-notification" id="notifLeft">
+        <div class="notif-icon-box">🔔</div>
+        <div class="notif-body">
+          <div class="notif-app">PingPing</div>
+          <div class="notif-msg">Lae is scrolling too, call? 📞</div>
+        </div>
+        <div class="notif-time">now</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right phone screen overlay -->
+  <div class="screen-overlay" id="screenRight">
+    <div class="ig-screen">
+      <div class="ig-island"></div>
+      <div class="ig-status">
+        <span>9:41</span>
+        <div class="ig-status-icons">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="white"><path d="M1 9l2 2c4.97-4.97 13.03-4.97 18 0l2-2C16.93 2.93 7.08 2.93 1 9zm8 8l3 3 3-3a4.237 4.237 0 00-6 0zm-4-4l2 2a7.074 7.074 0 0110 0l2-2C15.14 9.14 8.87 9.14 5 13z"/></svg>
+          <div class="ig-status-bar"></div>
+        </div>
+      </div>
+      <div class="ig-nav">
+        <span class="ig-logo">Instagram</span>
+        <div class="ig-nav-icons">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+        </div>
+      </div>
+      <div class="ig-stories">
+        <div class="ig-story"><div class="ig-story-ring"><div class="inner" style="background:#5b4a8a"></div></div><div class="ig-story-name">your story</div></div>
+        <div class="ig-story"><div class="ig-story-ring"><div class="inner" style="background:#1d6b7a"></div></div><div class="ig-story-name">art_daily</div></div>
+        <div class="ig-story"><div class="ig-story-ring"><div class="inner" style="background:#2d5a27"></div></div><div class="ig-story-name">coffee.r</div></div>
+        <div class="ig-story"><div class="ig-story-ring"><div class="inner" style="background:#1e3a5f"></div></div><div class="ig-story-name">reads</div></div>
+      </div>
+      <div class="ig-feed-wrap">
+        <div class="ig-feed" id="laeFeed">
+          <div class="ig-post">
+            <div class="ig-post-head"><div class="ig-post-avatar" style="background:#6d28d9"></div><span class="ig-post-user">art_daily</span></div>
+            <div class="ig-post-img" style="background:linear-gradient(135deg,#667eea,#764ba2)"></div>
+            <div class="ig-post-actions">
+              <svg class="ig-action" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
+              <svg class="ig-action" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+              <svg class="ig-action" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+            </div>
+            <div class="ig-post-likes">3,156 likes</div>
+          </div>
+          <div class="ig-post">
+            <div class="ig-post-head"><div class="ig-post-avatar" style="background:#0d9488"></div><span class="ig-post-user">coffee.ritual</span></div>
+            <div class="ig-post-img" style="background:linear-gradient(135deg,#2af598,#009efd)"></div>
+            <div class="ig-post-actions">
+              <svg class="ig-action" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
+              <svg class="ig-action" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+              <svg class="ig-action" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+            </div>
+            <div class="ig-post-likes">1,892 likes</div>
+          </div>
+          <div class="ig-post">
+            <div class="ig-post-head"><div class="ig-post-avatar" style="background:#2563eb"></div><span class="ig-post-user">bookish_life</span></div>
+            <div class="ig-post-img" style="background:linear-gradient(135deg,#4facfe,#00f2fe)"></div>
+            <div class="ig-post-actions">
+              <svg class="ig-action" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
+              <svg class="ig-action" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+              <svg class="ig-action" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+            </div>
+            <div class="ig-post-likes">4,301 likes</div>
+          </div>
+        </div>
+      </div>
+      <div class="ig-tabs">
+        <div class="ig-tab active"></div>
+        <div class="ig-tab"></div>
+        <div class="ig-tab"></div>
+        <div class="ig-tab"></div>
+        <div class="ig-tab"></div>
+      </div>
+      <!-- Notification -->
+      <div class="ig-notification" id="notifRight">
+        <div class="notif-icon-box">🔔</div>
+        <div class="notif-body">
+          <div class="notif-app">PingPing</div>
+          <div class="notif-msg">Jay is scrolling too, call? 📞</div>
+        </div>
+        <div class="notif-time">now</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loader -->
+  <div class="loader-overlay" id="loader">
+    <div class="loader-spinner"></div>
+    <div class="loader-text">Loading experience...</div>
+  </div>
+</section>
+
+<!-- ==================== EXPLAIN ==================== -->
+<section class="explain-section" id="explain">
+  <div class="explain-heading">
+    <div class="label">How PingPing works</div>
+    <h2>Two steps to actually<br>catching up</h2>
+  </div>
+  <div class="explain-steps">
+    <div class="explain-step">
+      <div class="step-num">1</div>
+      <div class="step-text">
+        <h3>Add friends you've been meaning to catch up with</h3>
+        <p>You know exactly who they are. The ones you keep saying "we should call soon" to but never do.</p>
+      </div>
+    </div>
+    <div class="explain-step">
+      <div class="step-num">2</div>
+      <div class="step-text">
+        <h3>Let PingPing connect you</h3>
+        <p>When you're both doom-scrolling at the same time, PingPing pings you both. You clearly have the time — now use it.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== FOOTER CTA ==================== -->
+<section class="footer-cta">
+  <h2>You have the time.<br><span class="green">So do they.</span></h2>
+  <p>Be first to know when PingPing launches on iOS.</p>
+  <form class="waitlist-form" onsubmit="event.preventDefault(); this.querySelector('button').textContent='You\'re in!'; this.querySelector('input').disabled=true; this.querySelector('button').disabled=true;">
+    <input type="email" placeholder="your@email.com" required>
+    <button type="submit">Join Waitlist</button>
+  </form>
+</section>
+
+<footer>PingPing — turning screen time into friend time</footer>
+
+<!-- ==================== THREE.JS ==================== -->
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+// ---- MUTABLE CONFIG ----
+const cfg = {
+  phoneScale: 18,
+  phoneSpread: 1.15,
+  modelRotX: 0.04,
+  cameraZ: 5.3,
+  cameraY: -0.2,
+  cameraFOV: 32,
+  overlayInsetX: 46,
+  overlayInsetY: 19,
+  feedSpeed: 1.3,
+  notifDelay: 2500,
+  spinDuration: 1200,
+};
+
+// ---- SCENE SETUP ----
+const container = document.getElementById('scene-container');
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(container.clientWidth, container.clientHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+container.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(cfg.cameraFOV, container.clientWidth / container.clientHeight, 0.1, 100);
+camera.position.set(0, cfg.cameraY, cfg.cameraZ);
+camera.lookAt(0, 0, 0);
+
+// ---- LIGHTING ----
+scene.add(new THREE.HemisphereLight(0xffffff, 0xdddddd, 1.0));
+const keyLight = new THREE.DirectionalLight(0xffffff, 2.0);
+keyLight.position.set(4, 6, 5);
+scene.add(keyLight);
+const fillLight = new THREE.DirectionalLight(0xffffff, 0.8);
+fillLight.position.set(-3, 3, 4);
+scene.add(fillLight);
+const rimLight = new THREE.DirectionalLight(0xffffff, 0.4);
+rimLight.position.set(0, 4, -4);
+scene.add(rimLight);
+
+// ---- PHONE GROUPS ----
+const leftGroup = new THREE.Group();
+const rightGroup = new THREE.Group();
+scene.add(leftGroup, rightGroup);
+
+function applyConfig() {
+  leftGroup.position.x = -cfg.phoneSpread;
+  rightGroup.position.x = cfg.phoneSpread;
+
+  leftGroup.rotation.set(0, 0, 0);
+  rightGroup.rotation.set(0, 0, 0);
+
+  if (phone1Ref) {
+    phone1Ref.scale.setScalar(cfg.phoneScale);
+    phone1Ref.rotation.x = cfg.modelRotX;
+  }
+  if (phone2Ref) {
+    phone2Ref.scale.setScalar(cfg.phoneScale);
+    phone2Ref.rotation.x = cfg.modelRotX;
+  }
+
+  camera.fov = cfg.cameraFOV;
+  camera.position.set(0, cfg.cameraY, cfg.cameraZ);
+  camera.updateProjectionMatrix();
+  camera.lookAt(0, 0, 0);
+
+  renderer.render(scene, camera);
+  updateOverlayPositions();
+}
+
+// ---- LOAD MODEL ----
+let leftDisplayMesh = null;
+let rightDisplayMesh = null;
+let phone1Ref = null;
+let phone2Ref = null;
+let modelsLoaded = false;
+
+const loader = new GLTFLoader();
+loader.load('./scene.gltf', (gltf) => {
+  const phone1 = gltf.scene;
+  phone1.scale.setScalar(cfg.phoneScale);
+  phone1.rotation.x = cfg.modelRotX;
+
+  // Color left phone GREEN + set display black
+  phone1.traverse((child) => {
+    if (child.isMesh && child.material) {
+      if (child.material.name === 'Display') {
+        child.material = child.material.clone();
+        child.material.color.set(0x000000);
+        child.material.emissive.set(0x050505);
+        child.material.roughness = 0.9;
+        child.material.metalness = 0;
+        leftDisplayMesh = child;
+      }
+      if (child.material.name === 'Aluminum' || child.material.name === 'Tint_back_glass') {
+        child.material = child.material.clone();
+        child.material.color.set(0x86efac); // green-300
+      }
+    }
+  });
+
+  leftGroup.add(phone1);
+  phone1Ref = phone1;
+
+  // Clone for right phone
+  const phone2 = phone1.clone(true);
+
+  // Color right phone YELLOW + set display black
+  phone2.traverse((child) => {
+    if (child.isMesh && child.material) {
+      if (child.material.name === 'Display') {
+        child.material = child.material.clone();
+        child.material.color.set(0x000000);
+        child.material.emissive.set(0x050505);
+        child.material.roughness = 0.9;
+        child.material.metalness = 0;
+        rightDisplayMesh = child;
+      }
+      if (child.material.name === 'Aluminum' || child.material.name === 'Tint_back_glass') {
+        child.material = child.material.clone();
+        child.material.color.set(0xfde68a); // amber-200
+      }
+    }
+  });
+  rightGroup.add(phone2);
+  phone2Ref = phone2;
+
+  modelsLoaded = true;
+  applyConfig();
+
+  document.getElementById('loader').classList.add('hidden');
+  requestAnimationFrame(scrollFeeds);
+  setTimeout(showNotifications, cfg.notifDelay);
+
+}, undefined, (error) => {
+  console.error('Error loading model:', error);
+  document.querySelector('.loader-text').textContent = 'Failed to load 3D model';
+});
+
+// ---- OVERLAY POSITIONING ----
+function updateOverlayPositions() {
+  if (!modelsLoaded) return;
+  positionOverlay('screenLeft', leftGroup, leftDisplayMesh);
+  positionOverlay('screenRight', rightGroup, rightDisplayMesh);
+}
+
+function positionOverlay(overlayId, group, displayMesh) {
+  const el = document.getElementById(overlayId);
+  if (!displayMesh) return;
+
+  const box = new THREE.Box3().setFromObject(displayMesh);
+  const corners = [
+    new THREE.Vector3(box.min.x, box.min.y, box.min.z),
+    new THREE.Vector3(box.max.x, box.min.y, box.min.z),
+    new THREE.Vector3(box.min.x, box.max.y, box.min.z),
+    new THREE.Vector3(box.max.x, box.max.y, box.min.z),
+    new THREE.Vector3(box.min.x, box.min.y, box.max.z),
+    new THREE.Vector3(box.max.x, box.min.y, box.max.z),
+    new THREE.Vector3(box.min.x, box.max.y, box.max.z),
+    new THREE.Vector3(box.max.x, box.max.y, box.max.z),
+  ];
+
+  const w = renderer.domElement.clientWidth;
+  const h = renderer.domElement.clientHeight;
+
+  let minX = Infinity, maxX = -Infinity;
+  let minY = Infinity, maxY = -Infinity;
+
+  corners.forEach(corner => {
+    corner.project(camera);
+    const sx = (corner.x * 0.5 + 0.5) * w;
+    const sy = (-corner.y * 0.5 + 0.5) * h;
+    minX = Math.min(minX, sx);
+    maxX = Math.max(maxX, sx);
+    minY = Math.min(minY, sy);
+    maxY = Math.max(maxY, sy);
+  });
+
+  const ix = cfg.overlayInsetX;
+  const iy = cfg.overlayInsetY;
+
+  const rawW = (maxX - minX) - ix * 2;
+  const rawH = (maxY - minY) - iy * 2;
+  const centerX = (minX + maxX) / 2;
+  const centerY = (minY + maxY) / 2;
+
+  // The overlay container matches the projected (landscape) screen
+  el.style.width = Math.max(rawW, 0) + 'px';
+  el.style.height = Math.max(rawH, 0) + 'px';
+  el.style.left = (centerX - rawW / 2) + 'px';
+  el.style.top = (centerY - rawH / 2) + 'px';
+  el.style.transform = 'none';
+  el.classList.add('visible');
+
+}
+
+// ---- FEED AUTO-SCROLL ----
+let feedOffset = 0;
+let lastTime = 0;
+
+function scrollFeeds(time) {
+  if (!lastTime) lastTime = time;
+  const dt = Math.min(time - lastTime, 50);
+  lastTime = time;
+
+  feedOffset += cfg.feedSpeed * (dt / 16.67);
+
+  const jayFeed = document.getElementById('jayFeed');
+  const laeFeed = document.getElementById('laeFeed');
+  if (jayFeed) jayFeed.style.transform = `translateY(${-feedOffset}px)`;
+  if (laeFeed) laeFeed.style.transform = `translateY(${-feedOffset * 0.85}px)`;
+
+  requestAnimationFrame(scrollFeeds);
+}
+
+// ---- NOTIFICATIONS ----
+function showNotifications() {
+  document.getElementById('notifLeft').classList.add('show');
+  setTimeout(() => document.getElementById('notifRight').classList.add('show'), 300);
+}
+
+// ---- SCROLL-TRIGGERED SPIN ----
+let spinning = false;
+let scrollTriggered = false;
+
+function triggerSpin() {
+  if (spinning || scrollTriggered) return;
+  scrollTriggered = true;
+  spinning = true;
+
+  const overlays = document.querySelectorAll('.screen-overlay');
+  overlays.forEach(el => { el.style.transition = 'opacity 0.25s ease'; el.style.opacity = '0'; });
+
+  const startTime = performance.now();
+
+  function spinStep(now) {
+    const t = Math.min((now - startTime) / cfg.spinDuration, 1);
+    const ease = t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;
+
+    leftGroup.rotation.set(0, ease * Math.PI * 2, 0);
+    rightGroup.rotation.set(0, -ease * Math.PI * 2, 0);
+
+    if (t < 1) {
+      requestAnimationFrame(spinStep);
+    } else {
+      leftGroup.rotation.set(0, 0, 0);
+      rightGroup.rotation.set(0, 0, 0);
+      renderer.render(scene, camera);
+      updateOverlayPositions();
+      overlays.forEach(el => { el.style.transition = 'opacity 0.4s ease'; el.style.opacity = '1'; });
+      spinning = false;
+    }
+  }
+  requestAnimationFrame(spinStep);
+}
+
+// Trigger spin when user scrolls past 30% of the hero
+const heroEl = document.getElementById('hero');
+const spinObserver = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (!entry.isIntersecting && !scrollTriggered) triggerSpin();
+  });
+}, { threshold: 0.7 });
+spinObserver.observe(heroEl);
+
+// ---- RENDER LOOP ----
+function animate() { requestAnimationFrame(animate); renderer.render(scene, camera); }
+animate();
+
+// ---- RESIZE ----
+window.addEventListener('resize', () => {
+  const w = container.clientWidth;
+  const h = container.clientHeight;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+  renderer.render(scene, camera);
+  updateOverlayPositions();
+});
+
+// ---- EXPLAIN SECTION SCROLL ANIMATIONS ----
+const stepObserver = new IntersectionObserver((entries) => {
+  entries.forEach(entry => { if (entry.isIntersecting) entry.target.classList.add('visible'); });
+}, { threshold: 0.3 });
+document.querySelectorAll('.explain-step').forEach(el => stepObserver.observe(el));
+
+// ============================================================
+// DEBUG PANEL — hidden by default, Ctrl+D to toggle
+// ============================================================
+const debugPanel = document.createElement('div');
+debugPanel.id = 'debugPanel';
+debugPanel.innerHTML = `
+  <style>
+    #debugPanel {
+      position: fixed; top: 10px; right: 10px; z-index: 9999;
+      background: rgba(0,0,0,0.88); color: #eee; border-radius: 12px;
+      padding: 14px 16px; font-family: 'Inter', monospace; font-size: 11px;
+      width: 260px; max-height: 90vh; overflow-y: auto;
+      backdrop-filter: blur(12px); border: 1px solid #333;
+      user-select: none;
+      display: none;
+    }
+    #debugPanel.visible { display: block; }
+    #debugPanel h4 { margin: 0 0 10px; font-size: 13px; color: #a3e635; font-weight: 700; }
+    #debugPanel .dg-row { margin-bottom: 8px; }
+    #debugPanel label { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px; }
+    #debugPanel label span { color: #888; font-size: 10px; }
+    #debugPanel input[type=range] {
+      width: 100%; height: 4px; -webkit-appearance: none; appearance: none;
+      background: #333; border-radius: 2px; outline: none;
+    }
+    #debugPanel input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none; width: 14px; height: 14px;
+      background: #a3e635; border-radius: 50%; cursor: pointer;
+    }
+    #debugPanel .dg-val { color: #a3e635; font-weight: 600; font-variant-numeric: tabular-nums; }
+    #debugPanel .dg-toggle {
+      margin-top: 8px; padding: 6px 10px; background: #222; border: 1px solid #444;
+      border-radius: 6px; color: #eee; cursor: pointer; font-size: 11px; width: 100%;
+    }
+  </style>
+  <h4>Debug (Ctrl+D to hide)</h4>
+  <div class="dg-body" id="dgBody"></div>
+`;
+document.body.appendChild(debugPanel);
+
+// Ctrl+D toggle
+document.addEventListener('keydown', (e) => {
+  if (e.ctrlKey && e.key === 'd') {
+    e.preventDefault();
+    debugPanel.classList.toggle('visible');
+  }
+});
+
+const dgBody = document.getElementById('dgBody');
+
+const sliders = [
+  { key: 'phoneScale',     label: 'Phone Scale',      min: 5,    max: 40,   step: 0.5  },
+  { key: 'phoneSpread',    label: 'Phone Spread',     min: 0.3,  max: 4,    step: 0.05 },
+  { key: 'modelRotX',      label: 'Model Rot X',      min: -3.15,max: 3.15, step: 0.01 },
+  { key: 'cameraZ',        label: 'Camera Z',         min: 2,    max: 14,   step: 0.1  },
+  { key: 'cameraY',        label: 'Camera Y',         min: -2,   max: 2,    step: 0.05 },
+  { key: 'cameraFOV',      label: 'Camera FOV',       min: 15,   max: 75,   step: 1    },
+  { key: 'overlayInsetX',  label: 'Overlay Inset X',  min: -30,  max: 100,  step: 1    },
+  { key: 'overlayInsetY',  label: 'Overlay Inset Y',  min: -30,  max: 100,  step: 1    },
+  { key: 'feedSpeed',      label: 'Feed Speed',       min: 0,    max: 3,    step: 0.05 },
+];
+
+sliders.forEach(s => {
+  const row = document.createElement('div');
+  row.className = 'dg-row';
+  row.innerHTML = `
+    <label>${s.label} <span class="dg-val" id="dv_${s.key}">${cfg[s.key]}</span></label>
+    <input type="range" id="dr_${s.key}" min="${s.min}" max="${s.max}" step="${s.step}" value="${cfg[s.key]}">
+  `;
+  dgBody.appendChild(row);
+
+  const input = row.querySelector('input');
+  const valEl = row.querySelector('.dg-val');
+  input.addEventListener('input', () => {
+    cfg[s.key] = parseFloat(input.value);
+    valEl.textContent = parseFloat(input.value).toFixed(2);
+    applyConfig();
+  });
+});
+
+const logBtn = document.createElement('button');
+logBtn.className = 'dg-toggle';
+logBtn.textContent = 'Log Config to Console';
+logBtn.addEventListener('click', () => console.log(JSON.stringify(cfg, null, 2)));
+dgBody.appendChild(logBtn);
+</script>
+</body>
+</html>
